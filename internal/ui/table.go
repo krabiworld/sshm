@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/table"
-	"github.com/krabiworld/sshm/internal/config"
 )
 
 func (m *model) updateTable() {
@@ -20,6 +19,9 @@ func (m *model) updateTable() {
 
 	filter := m.searchInput.Value()
 
+	maxNameLen := len("Name")
+	maxAddrLen := len("Address")
+
 	for _, name := range keys {
 		server := servers[name]
 
@@ -29,27 +31,27 @@ func (m *model) updateTable() {
 			}
 		}
 
-		var identity string
-		switch server.AuthType {
-		case config.AuthPassword:
-			identity = "Password"
-		case config.AuthKey:
-			identity = server.IdentityFile
-		case config.AuthAgent:
-			identity = "Agent"
+		if len(name) > maxNameLen {
+			maxNameLen = len(name)
+		}
+		if len(server.Address) > maxAddrLen {
+			maxAddrLen = len(server.Address)
 		}
 
 		rows = append(rows, table.Row{
 			name,
 			server.Address,
-			server.Username,
-			server.Port,
-			identity,
 		})
 	}
 
 	wasEmpty := len(m.table.Rows()) == 0
 
+	newColumns := []table.Column{
+		{Title: "Name", Width: maxNameLen},
+		{Title: "Address", Width: maxAddrLen},
+	}
+
+	m.table.SetColumns(newColumns)
 	m.table.SetRows(rows)
 
 	if wasEmpty && len(rows) > 0 {
@@ -58,17 +60,6 @@ func (m *model) updateTable() {
 }
 
 func (m *model) recalculateTable() {
-	var newColumns []table.Column
-	for _, col := range columns {
-		calculatedWidth := m.totalWidth / len(columns)
-
-		newColumns = append(newColumns, table.Column{
-			Title: col.Title,
-			Width: calculatedWidth,
-		})
-	}
-
-	m.table.SetColumns(newColumns)
 	m.table.SetHeight(m.calculateHeight())
 	m.table.SetWidth(m.calculateWidth())
 }

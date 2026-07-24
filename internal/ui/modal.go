@@ -9,16 +9,14 @@ import (
 	"github.com/krabiworld/sshm/internal/ui/forms"
 )
 
-func (m *model) wrapModal(msg tea.Msg, f func() tea.Cmd) (tea.Model, tea.Cmd) {
+func (m *model) wrapModal(msg tea.Msg, f func()) (tea.Model, tea.Cmd) {
 	form, cmd := m.form.Update(msg)
 	if f, ok := form.(*huh.Form); ok {
 		m.form = f
 	}
 
 	if m.form.State == huh.StateCompleted && m.form.GetBool(forms.Confirmed) {
-		if cmd := f(); cmd != nil {
-			return m, cmd
-		}
+		f()
 	}
 
 	if m.form.State == huh.StateCompleted || m.form.State == huh.StateAborted {
@@ -28,28 +26,20 @@ func (m *model) wrapModal(msg tea.Msg, f func() tea.Cmd) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m *model) updateServer() tea.Cmd {
+func (m *model) updateServer() {
 	formName := m.form.GetString(forms.ServerName)
 	formAddress := m.form.GetString(forms.ServerAddress)
-	formUsername := m.form.GetString(forms.ServerUsername)
-	formPort := m.form.GetString(forms.ServerPort)
-	formAuthType := m.form.Get(forms.ServerAuthType).(config.AuthType)
-	formIdentityFile := m.form.GetString(forms.ServerIdentityFile)
 	formPassword := m.form.GetString(forms.ServerPassword)
 
 	server := config.Server{
-		Address:      formAddress,
-		Username:     formUsername,
-		Port:         formPort,
-		AuthType:     formAuthType,
-		IdentityFile: formIdentityFile,
+		Address: formAddress,
 	}
 
 	password := strings.TrimSpace(formPassword)
 	if password != "" {
 		encryptedPassword, err := m.crypto.Encrypt(password)
 		if err != nil {
-			return errCmd(err)
+			panic(err)
 		}
 		server.Password = encryptedPassword
 	}
@@ -68,10 +58,8 @@ func (m *model) updateServer() tea.Cmd {
 
 	err := m.config.Set(formName, server)
 	if err != nil {
-		return errCmd(err)
+		panic(err)
 	}
 
 	m.updateTable()
-
-	return nil
 }

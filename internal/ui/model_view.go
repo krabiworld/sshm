@@ -33,19 +33,8 @@ func (m model) View() tea.View {
 		)),
 	}
 
-	if m.activeModal == modalConnecting {
-		spin := m.spinner.View()
-		content := lipgloss.JoinHorizontal(lipgloss.Center, spin, "Connecting to server...")
-		layers = m.appendModal(layers, paddingStyle.Render(content))
-	} else if m.activeModal != modalNone && m.activeModal != modalSearch && m.activeModal != modalError && m.activeModal != modalConnecting {
+	if m.activeModal != modalNone && m.activeModal != modalSearch {
 		layers = m.appendModal(layers, m.form.View())
-	} else if m.activeModal == modalError {
-		textWidth := m.totalWidth - 50
-
-		errorStyle := paddingStyle.Width(textWidth)
-		errorContent := errorStyle.Render("Error:\n" + m.humanizeError(m.error))
-
-		layers = m.appendModal(layers, errorContent)
 	}
 
 	view := tea.NewView(lipgloss.NewCompositor(layers...).Render())

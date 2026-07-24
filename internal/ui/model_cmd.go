@@ -1,185 +1,65 @@
 package ui
 
 import (
-	"errors"
-	"fmt"
-	"io"
-	"net"
 	"os"
 	"os/exec"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/term"
-	"github.com/krabiworld/sshm/internal/config"
-	"github.com/krabiworld/sshm/internal/utils"
-	"github.com/muesli/cancelreader"
-	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/agent"
-	"golang.org/x/crypto/ssh/knownhosts"
 )
 
-type hostKeyRequiredError struct {
-	hostname string
-	key      ssh.PublicKey
-}
+func (m model) connectSsh(name string) tea.Cmd {
+	var (
+		server = m.config.Get(name)
+		binary string
+		args   = []string{}
+		err    error
+	)
 
-func (e *hostKeyRequiredError) Error() string {
-	return "host key confirmation required"
-}
-
-type sshConnectedMsg struct {
-	client       *ssh.Client
-	session      *ssh.Session
-	cancelReader cancelreader.CancelReader
-}
-
-func (s *sshConnectedMsg) Run() error {
-	defer s.client.Close()
-	defer s.session.Close()
-	defer s.cancelReader.Cancel()
-
-	fd := os.Stdin.Fd()
-	oldState, err := term.MakeRaw(fd)
+	if server.Password != "" {
+		binary, err = exec.LookPath("sshpass")
+		args = append(args, "-d", "3", "ssh", "-o", "StrictHostKeyChecking=no")
+	} else {
+		binary, err = exec.LookPath("ssh")
+	}
 	if err != nil {
-		return err
-	}
-	defer term.Restore(fd, oldState)
-
-	w, h, err := term.GetSize(fd)
-	if err != nil {
-		w, h = 80, 24
+		panic(err)
 	}
 
-	modes := ssh.TerminalModes{
-		ssh.ECHO:          1,
-		ssh.TTY_OP_ISPEED: 14400,
-		ssh.TTY_OP_OSPEED: 14400,
-	}
-	if err := s.session.RequestPty("xterm-256color", h, w, modes); err != nil {
-		return err
-	}
-	if err := s.session.Shell(); err != nil {
-		return err
-	}
+	args = append(args, server.Address)
 
-	resizeChan, cleanup := utils.WatchTermResize(fd)
-	defer cleanup()
+	cmd := exec.Command(binary, args...)
 
-	go func() {
-		for range resizeChan {
-			if w, h, err := term.GetSize(fd); err == nil {
-				_ = s.session.WindowChange(h, w)
-			}
+	cmd.Env = os.Environ()
+	for i, env := range cmd.Env {
+		if len(env) >= 5 && env[:5] == "TERM=" {
+			cmd.Env[i] = "TERM=xterm-256color"
+			break
 		}
-	}()
+	}
 
-	return s.session.Wait()
-}
-
-func (s *sshConnectedMsg) SetStdin(r io.Reader)  {}
-func (s *sshConnectedMsg) SetStdout(w io.Writer) {}
-func (s *sshConnectedMsg) SetStderr(w io.Writer) {}
-
-func (m model) dialSsh(name string) tea.Cmd {
-	return func() tea.Msg {
-		server := m.config.Get(name)
-
-		clientConfig := &ssh.ClientConfig{
-			User: server.Username,
-			HostKeyCallback: func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-				err := utils.GetKnownHosts()(hostname, remote, key)
-				if err == nil {
-					return nil
-				}
-
-				if keyErr, ok := errors.AsType[*knownhosts.KeyError](err); ok {
-					if len(keyErr.Want) == 0 {
-						return &hostKeyRequiredError{hostname, key}
-					}
-
-					return errors.New("Warning: remote host identification has changed!")
-				}
-
-				return err
-			},
-		}
-
-		var auth ssh.AuthMethod
-
-		switch server.AuthType {
-		case config.AuthPassword:
-			pw, err := m.crypto.Decrypt(server.Password)
-			if err != nil {
-				return errMsg{fmt.Errorf("Password retrieval error: %w", err)}
-			}
-
-			auth = ssh.Password(pw)
-		case config.AuthKey:
-			var password string
-			if len(server.Password) > 0 {
-				p, err := m.crypto.Decrypt(server.Password)
-				if err != nil {
-					return errMsg{fmt.Errorf("Passphrase retrieval error: %w", err)}
-				}
-				password = p
-			}
-
-			auth = utils.GetAuthMethod(server.IdentityFile, password)
-		case config.AuthAgent:
-			agentDial, err := utils.GetAgentDial()
-			if err != nil {
-				return errMsg{fmt.Errorf("Cannot connect to ssh-agent: %w", err)}
-			}
-
-			agentClient := agent.NewClient(agentDial)
-
-			auth = ssh.PublicKeysCallback(agentClient.Signers)
-		default:
-			return errMsg{fmt.Errorf("Unknown auth method: %s", server.AuthType)}
-		}
-
-		clientConfig.Auth = []ssh.AuthMethod{auth}
-
-		client, err := ssh.Dial("tcp", fmt.Sprintf("%s:%s", server.Address, server.Port), clientConfig)
+	if server.Password != "" {
+		r, w, err := os.Pipe()
 		if err != nil {
-			return errMsg{err}
+			panic(err)
 		}
 
-		session, err := client.NewSession()
+		defer r.Close()
+
+		cmd.ExtraFiles = []*os.File{r}
+
+		password, err := m.crypto.Decrypt(server.Password)
 		if err != nil {
-			client.Close()
-			return errMsg{err}
+			w.Close()
+			panic(err)
 		}
 
-		cancelableStdin, err := cancelreader.NewReader(os.Stdin)
-		if err != nil {
-			client.Close()
-			session.Close()
-			return errMsg{err}
-		}
-
-		session.Stdin = cancelableStdin
-		session.Stdout = os.Stdout
-		session.Stderr = os.Stderr
-
-		return &sshConnectedMsg{
-			client:       client,
-			session:      session,
-			cancelReader: cancelableStdin,
-		}
+		go func() {
+			defer w.Close()
+			_, _ = w.Write([]byte(password))
+		}()
 	}
-}
 
-func (m model) runSshSession(msg *sshConnectedMsg) tea.Cmd {
-	return tea.Exec(msg, func(err error) tea.Msg {
-		if _, ok := errors.AsType[*ssh.ExitError](err); ok {
-			return nil
-		}
-		if err != nil {
-			return errMsg{err}
-		}
-		return nil
-	})
+	return tea.ExecProcess(cmd, nil)
 }
 
 func (m model) copyId(name string) tea.Cmd {
@@ -190,13 +70,5 @@ func (m model) copyId(name string) tea.Cmd {
 
 	server := m.config.Get(name)
 
-	var args []string
-
-	if port := server.Port; port != "" {
-		args = append(args, "-p", port)
-	}
-
-	args = append(args, fmt.Sprintf("%s@%s", server.Username, server.Address))
-
-	return tea.ExecProcess(exec.Command(binary, args...), nil)
+	return tea.ExecProcess(exec.Command(binary, []string{server.Address}...), nil)
 }

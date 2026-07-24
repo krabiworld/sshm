@@ -20,12 +20,8 @@ const (
 )
 
 type Server struct {
-	Address      string   `json:"address"`
-	Username     string   `json:"username"`
-	Port         string   `json:"port"`
-	AuthType     AuthType `json:"auth_type"`
-	IdentityFile string   `json:"identity_file"`
-	Password     string   `json:"password"`
+	Address  string `json:"address"`
+	Password string `json:"password"`
 }
 
 type Config struct {

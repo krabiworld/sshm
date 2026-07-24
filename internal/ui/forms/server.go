@@ -5,7 +5,6 @@ import (
 
 	"charm.land/huh/v2"
 	"github.com/krabiworld/sshm/internal/config"
-	"github.com/krabiworld/sshm/internal/utils"
 )
 
 func NewServer(cfg *config.Config, currentName string) *huh.Form {
@@ -13,10 +12,6 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 		title    = "Add new server"
 		name     = currentName
 		address  string
-		username = utils.GetCurrentUsername()
-		port     = "22"
-		authType = config.AuthKey
-		identity = "~/.ssh/id_rsa"
 		password string
 	)
 
@@ -24,10 +19,6 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 	if currentServer != (config.Server{}) {
 		title = "Modify server"
 		address = currentServer.Address
-		username = currentServer.Username
-		port = currentServer.Port
-		authType = currentServer.AuthType
-		identity = currentServer.IdentityFile
 		if len(currentServer.Password) > 0 {
 			password = "********"
 		}
@@ -55,32 +46,6 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 				Value(&address).
 				Inline(true).
 				Validate(validateIsNotEmpty("Address")),
-			huh.NewInput().
-				Key(ServerUsername).
-				Title("Username").
-				Value(&username).
-				Inline(true),
-			huh.NewInput().
-				Key(ServerPort).
-				Title("Port").
-				Value(&port).
-				Inline(true).
-				Validate(validatePort),
-			huh.NewSelect[config.AuthType]().
-				Key(ServerAuthType).
-				Title("Auth type").
-				Options(
-					huh.NewOption("Key", config.AuthKey),
-					huh.NewOption("Password", config.AuthPassword),
-					huh.NewOption("Agent", config.AuthAgent),
-				).
-				Value(&authType).
-				Inline(true),
-			huh.NewInput().
-				Key(ServerIdentityFile).
-				Title("Identity file").
-				Value(&identity).
-				Inline(true),
 			huh.NewInput().
 				Key(ServerPassword).
 				Title("Password").
