@@ -39,14 +39,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.wrapModal(msg, func() {
 			name := m.getCurrentServer()
 
-			if err := m.config.Delete(name); err != nil {
-				panic(err)
-			}
-
 			if m.config.Get(name).HasPassword {
 				if err := security.Delete(name); err != nil {
 					panic(err)
 				}
+			}
+
+			if err := m.config.Delete(name); err != nil {
+				panic(err)
 			}
 
 			m.updateTable()

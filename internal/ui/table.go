@@ -60,14 +60,6 @@ func (m *model) updateTable() {
 }
 
 func (m *model) recalculateTable() {
-	m.table.SetHeight(m.calculateHeight())
-	m.table.SetWidth(m.calculateWidth())
-}
-
-func (m model) calculateWidth() int {
-	return m.totalWidth
-}
-
-func (m model) calculateHeight() int {
-	return m.totalHeight - 1
+	m.table.SetWidth(m.totalWidth)
+	m.table.SetHeight(m.totalHeight - 1)
 }
