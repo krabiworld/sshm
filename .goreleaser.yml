@@ -23,6 +23,12 @@ sboms:
 
 homebrew_casks:
   - homepage: "https://github.com/krabiworld/sshm"
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/sshm"]
+          end
     repository:
       owner: krabiworld
       name: homebrew-tap
