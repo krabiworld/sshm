@@ -5,7 +5,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-func (m model) View() tea.View {
+func (m *model) View() tea.View {
 	footer := " [↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete"
 
 	if m.activeModal == modalSearch {

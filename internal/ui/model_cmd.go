@@ -16,7 +16,7 @@ const (
 	connectionSftp      = "sftp"
 )
 
-func (m model) execute(name string, connType connectionType) tea.Cmd {
+func (m *model) execute(name string, connType connectionType) tea.Cmd {
 	var (
 		server = m.config.Get(name)
 		binary string

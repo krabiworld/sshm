@@ -16,11 +16,14 @@ func (m *model) wrapModal(msg tea.Msg, f func()) (tea.Model, tea.Cmd) {
 		m.form = f
 	}
 
-	if m.form.State == huh.StateCompleted && m.form.GetBool(forms.Confirmed) {
-		f()
-	}
+	switch m.form.State {
+	case huh.StateCompleted:
+		if m.form.GetBool(forms.Confirmed) {
+			f()
+		}
 
-	if m.form.State == huh.StateCompleted || m.form.State == huh.StateAborted {
+		m.activeModal = modalNone
+	case huh.StateAborted:
 		m.activeModal = modalNone
 	}
 
@@ -30,46 +33,35 @@ func (m *model) wrapModal(msg tea.Msg, f func()) (tea.Model, tea.Cmd) {
 func (m *model) updateServer() {
 	formName := m.form.GetString(forms.ServerName)
 	formAddress := m.form.GetString(forms.ServerAddress)
-	formPassword := m.form.GetString(forms.ServerPassword)
+	formPassword := strings.TrimSpace(m.form.GetString(forms.ServerPassword))
 
-	server := config.Server{
-		Address: formAddress,
+	server := config.Server{Address: formAddress}
+
+	isModify := m.activeModal == modalModify
+
+	var oldName string
+	if isModify {
+		oldName = m.table.SelectedRow()[0]
 	}
 
-	password := strings.TrimSpace(formPassword)
-	if password != "" {
+	if formPassword != "" {
 		server.HasPassword = true
 
-		if err := security.Set(formName, password); err != nil {
+		if err := security.Set(formName, formPassword); err != nil {
+			panic(err)
+		}
+	} else if isModify && m.config.Get(oldName).HasPassword {
+		if err := security.Delete(oldName); err != nil {
 			panic(err)
 		}
 	}
 
-	if m.activeModal == modalModify {
-		currentName := m.table.SelectedRow()[0]
+	if isModify && oldName != formName {
+		m.config.Delete(oldName)
 
-		if password == "" {
-			server.HasPassword = false
-			if err := security.Delete(currentName); err != nil {
+		if server.HasPassword {
+			if err := security.Delete(oldName); err != nil {
 				panic(err)
-			}
-		}
-
-		if currentName != formName {
-			m.config.Delete(currentName)
-
-			if server.HasPassword {
-				if password == "" {
-					p, err := security.Get(currentName)
-					if err != nil {
-						panic(err)
-					}
-
-					password = p
-				}
-				if err := security.Delete(currentName); err != nil {
-					panic(err)
-				}
 			}
 		}
 	}

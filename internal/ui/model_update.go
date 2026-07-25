@@ -9,7 +9,7 @@ import (
 	"github.com/krabiworld/sshm/internal/ui/forms"
 )
 
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Global
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:

@@ -32,8 +32,8 @@ type model struct {
 	totalHeight int
 }
 
-func NewModel(cfg *config.Config) model {
-	m := model{
+func NewModel(cfg *config.Config) *model {
+	m := &model{
 		config: cfg,
 		table: table.New(
 			table.WithColumns(columns),
