@@ -6,7 +6,7 @@ import (
 )
 
 func (m model) View() tea.View {
-	footer := paddingStyle.Render("[↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete")
+	footer := " [↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete"
 
 	if m.activeModal == modalSearch {
 		footer = lipgloss.JoinHorizontal(lipgloss.Left, " Search", m.searchInput.View())
@@ -21,28 +21,18 @@ func (m model) View() tea.View {
 	}
 
 	if m.activeModal != modalNone && m.activeModal != modalSearch {
-		layers = m.appendModal(layers, m.form.View())
+		modalRendered := borderStyle.Render(m.form.View())
+
+		modalWidth := lipgloss.Width(modalRendered)
+		modalHeight := lipgloss.Height(modalRendered)
+
+		modalX := (m.totalWidth / 2) - (modalWidth / 2)
+		modalY := (m.totalHeight / 2) - (modalHeight / 2)
+
+		layers = append(layers, lipgloss.NewLayer(modalRendered).X(modalX).Y(modalY))
 	}
 
 	view := tea.NewView(lipgloss.NewCompositor(layers...).Render())
 	view.AltScreen = true
 	return view
-}
-
-func (m model) appendModal(layers []*lipgloss.Layer, view string) []*lipgloss.Layer {
-	safeMaxWidth := m.totalWidth - 4
-	safeMaxHeight := m.totalHeight - 4
-
-	modalRendered := borderStyle.
-		MaxWidth(safeMaxWidth).
-		MaxHeight(safeMaxHeight).
-		Render(view)
-
-	modalWidth := lipgloss.Width(modalRendered)
-	modalHeight := lipgloss.Height(modalRendered)
-
-	modalX := (m.totalWidth / 2) - (modalWidth / 2)
-	modalY := (m.totalHeight / 2) - (modalHeight / 2)
-
-	return append(layers, lipgloss.NewLayer(modalRendered).X(modalX).Y(modalY))
 }

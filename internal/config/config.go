@@ -16,7 +16,7 @@ type Server struct {
 type Config struct {
 	filePath string
 	data     struct {
-		Servers map[string]Server `json:"servers"`
+		Servers map[string]Server `json:"servers,omitempty"`
 	}
 }
 

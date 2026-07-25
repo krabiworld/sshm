@@ -10,7 +10,7 @@ import (
 
 func NewServer(cfg *config.Config, currentName string) *huh.Form {
 	var (
-		title    = "Add new server"
+		title    = "Add server"
 		name     = currentName
 		address  string
 		password string
@@ -63,5 +63,5 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 				Negative("Discard").
 				Inline(true),
 		).Title(title),
-	).WithWidth(80).WithTheme(FormTheme{})
+	).WithWidth(50).WithTheme(FormTheme{})
 }

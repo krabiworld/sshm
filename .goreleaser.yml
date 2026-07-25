@@ -6,6 +6,17 @@ before:
 
 builds:
   - main: ./cmd/sshm
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+    goarch:
+      - amd64
+      - arm64
+    goamd64:
+      - v4
+    goarm64:
+      - v9.5,lse,crypto
 
 archives:
   - formats: [tar.gz]

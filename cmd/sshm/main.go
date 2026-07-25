@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
@@ -10,23 +9,8 @@ import (
 	"github.com/krabiworld/sshm/internal/utils"
 )
 
-var (
-	version = "unknown"
-	commit  = "unknown"
-	date    = "unknown"
-)
-
 func main() {
-	showVersion := flag.Bool("version", false, "")
-	configPath := flag.String("config", "~/.ssh/config.sshm.json", "")
-	flag.Parse()
-
-	if *showVersion {
-		fmt.Printf("Version: %s\nCommit: %s\nBuild Date: %s\n", version, commit, date)
-		return
-	}
-
-	cfg, err := config.New(utils.ExpandPath(*configPath))
+	cfg, err := config.New(utils.ExpandPath("~/.ssh/config.sshm.json"))
 	if err != nil {
 		panic(err)
 	}
