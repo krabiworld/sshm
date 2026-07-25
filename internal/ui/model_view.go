@@ -6,33 +6,27 @@ import (
 )
 
 func (m *model) View() tea.View {
-	footer := " [↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete"
-
-	if m.activeModal == modalSearch {
-		footer = lipgloss.JoinHorizontal(lipgloss.Left, " Search", m.searchInput.View())
-	}
-
-	layers := []*lipgloss.Layer{
-		lipgloss.NewLayer(lipgloss.JoinVertical(
-			lipgloss.Left,
-			m.table.View(),
-			footer,
-		)),
-	}
+	var content string
 
 	if m.activeModal != modalNone && m.activeModal != modalSearch {
-		modalRendered := borderStyle.Render(m.form.View())
+		content = lipgloss.Place(
+			m.totalWidth,
+			m.totalHeight,
+			lipgloss.Center,
+			lipgloss.Center,
+			m.form.View(),
+		)
+	} else {
+		footer := " [↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete"
 
-		modalWidth := lipgloss.Width(modalRendered)
-		modalHeight := lipgloss.Height(modalRendered)
+		if m.activeModal == modalSearch {
+			footer = " Search" + m.searchInput.View()
+		}
 
-		modalX := (m.totalWidth / 2) - (modalWidth / 2)
-		modalY := (m.totalHeight / 2) - (modalHeight / 2)
-
-		layers = append(layers, lipgloss.NewLayer(modalRendered).X(modalX).Y(modalY))
+		content = m.table.View() + "\n" + footer
 	}
 
-	view := tea.NewView(lipgloss.NewCompositor(layers...).Render())
+	view := tea.NewView(content)
 	view.AltScreen = true
 	return view
 }

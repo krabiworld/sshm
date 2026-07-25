@@ -39,7 +39,6 @@ func NewModel(cfg *config.Config) *model {
 			table.WithColumns(columns),
 			table.WithFocused(true),
 		),
-		searchInput: textinput.New(),
 	}
 
 	m.updateTable()

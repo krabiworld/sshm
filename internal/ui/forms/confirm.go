@@ -13,5 +13,5 @@ func NewConfirm(title string) *huh.Form {
 				Title(title).
 				WithButtonAlignment(lipgloss.Left),
 		),
-	).WithWidth(50).WithTheme(FormTheme{})
+	).WithWidth(50)
 }

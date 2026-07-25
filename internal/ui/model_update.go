@@ -64,6 +64,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.execute(m.getCurrentServer(), connectionSshCopyId)
 		case "/":
 			m.activeModal = modalSearch
+			m.searchInput = textinput.New()
 			m.searchInput.Focus()
 			return m, textinput.Blink
 		case "a":

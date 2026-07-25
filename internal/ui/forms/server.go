@@ -63,5 +63,5 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 				Negative("Discard").
 				Inline(true),
 		).Title(title),
-	).WithWidth(50).WithTheme(FormTheme{})
+	).WithWidth(50)
 }

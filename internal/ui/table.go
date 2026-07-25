@@ -25,10 +25,8 @@ func (m *model) updateTable() {
 	for _, name := range keys {
 		server := servers[name]
 
-		if filter != "" {
-			if !strings.Contains(name, filter) && !strings.Contains(server.Address, filter) {
-				continue
-			}
+		if filter != "" && !strings.Contains(name, filter) && !strings.Contains(server.Address, filter) {
+			continue
 		}
 
 		if len(name) > maxNameLen {
