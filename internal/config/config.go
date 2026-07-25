@@ -8,20 +8,9 @@ import (
 	"github.com/krabiworld/sshm/internal/utils"
 )
 
-type (
-	AuthType    string
-	StorageType string
-)
-
-const (
-	AuthKey      AuthType = "key"
-	AuthPassword AuthType = "password"
-	AuthAgent    AuthType = "agent"
-)
-
 type Server struct {
-	Address  string `json:"address"`
-	Password string `json:"password"`
+	Address     string `json:"address"`
+	HasPassword bool   `json:"has_password,omitempty"`
 }
 
 type Config struct {
@@ -75,7 +64,7 @@ func (c *Config) Delete(name string) error {
 }
 
 func (c *Config) write() error {
-	bytes, err := json.MarshalIndent(c.data, "", "\t")
+	bytes, err := json.Marshal(c.data)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 
 	"charm.land/huh/v2"
 	"github.com/krabiworld/sshm/internal/config"
+	"github.com/krabiworld/sshm/internal/security"
 )
 
 func NewServer(cfg *config.Config, currentName string) *huh.Form {
@@ -17,10 +18,14 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 
 	currentServer := cfg.Get(currentName)
 	if currentServer != (config.Server{}) {
-		title = "Modify server"
+		title = "Edit server"
 		address = currentServer.Address
-		if len(currentServer.Password) > 0 {
-			password = "********"
+		if currentServer.HasPassword {
+			p, err := security.Get(currentName)
+			if err != nil {
+				panic(err)
+			}
+			password = p
 		}
 	}
 
@@ -50,7 +55,7 @@ func NewServer(cfg *config.Config, currentName string) *huh.Form {
 				Key(ServerPassword).
 				Title("Password").
 				EchoMode(huh.EchoModePassword).
-				Placeholder(password).
+				Value(&password).
 				Inline(true),
 			huh.NewConfirm().
 				Key(Confirmed).

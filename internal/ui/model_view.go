@@ -3,23 +3,10 @@ package ui
 import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/krabiworld/sshm/internal/crypto"
 )
 
 func (m model) View() tea.View {
-	if m.crypto == (crypto.Cipher{}) {
-		view := tea.NewView(lipgloss.Place(
-			m.totalWidth,
-			m.totalHeight,
-			lipgloss.Center,
-			lipgloss.Center,
-			m.form.View(),
-		))
-		view.AltScreen = true
-		return view
-	}
-
-	footer := paddingStyle.Render("^F Search | ^A Add | ^M Modify | ^D Delete | ^I Copy ID")
+	footer := paddingStyle.Render("[↵] SSH | [s] SFTP | [i] Copy ID | [/] Search | [a] Add | [e] Edit | [d] Delete")
 
 	if m.activeModal == modalSearch {
 		footer = lipgloss.JoinHorizontal(lipgloss.Left, " Search", m.searchInput.View())

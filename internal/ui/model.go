@@ -5,8 +5,6 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/huh/v2"
 	"github.com/krabiworld/sshm/internal/config"
-	"github.com/krabiworld/sshm/internal/crypto"
-	"github.com/krabiworld/sshm/internal/ui/forms"
 )
 
 type modalType uint8
@@ -29,11 +27,9 @@ type model struct {
 	table       table.Model
 	searchInput textinput.Model
 	form        *huh.Form
-	crypto      crypto.Cipher
 	activeModal modalType
 	totalWidth  int
 	totalHeight int
-	error       error
 }
 
 func NewModel(cfg *config.Config) model {
@@ -44,7 +40,6 @@ func NewModel(cfg *config.Config) model {
 			table.WithFocused(true),
 		),
 		searchInput: textinput.New(),
-		form:        forms.NewMasterPassword(),
 	}
 
 	m.updateTable()
