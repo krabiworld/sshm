@@ -12,7 +12,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.24
 	github.com/muesli/cancelreader v0.2.2
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/crypto v0.54.0
+	golang.org/x/crypto v0.55.0
 )
 
 require (
